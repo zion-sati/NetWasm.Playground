@@ -159,6 +159,12 @@ let runOnly = false;
 const formatBytes = (bytes: number) => `${bytes.toLocaleString()} bytes`;
 const formatMegabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 const errorSummary = (error: unknown) => String(error).split('\n')[0].slice(0, 300);
+// The status bar holds an error's first line; the console keeps the whole text, the host's causes included.
+function showError(error: unknown) {
+  const details = String(error);
+  el('status').textContent = errorSummary(details);
+  if (details.includes('\n')) { el('output').textContent += `${details}\n`; selectDock('console'); }
+}
 const formatAssets = (assets: { rawBytes: number; compressedBytes?: number }) =>
   assets.compressedBytes === undefined
     ? `Tool assets: ${formatBytes(assets.rawBytes)} uncompressed · Brotli-11 size unavailable`
@@ -437,16 +443,9 @@ async function execute(job: { snapshot: SourceSnapshot; run: boolean }) {
     if (job.run && result?.success && !stopped && revision === job.snapshot.revision) {
       selectDock('console');
       const run = await pipeline.run(result, job.snapshot);
-      if (!stopped && revision === job.snapshot.revision) { el('output').textContent = run.stdout + run.stderr; el('exit').textContent = run.exitCode === undefined ? '' : `Exit ${run.exitCode}`; showTimings([...result.timings, ...run.timings]); el('status').textContent = run.cancelled ? 'Stopped' : run.success ? 'Run complete' : run.error ? errorSummary(run.error) : 'Run failed'; }
+      if (!stopped && revision === job.snapshot.revision) { el('output').textContent = run.stdout + run.stderr; el('exit').textContent = run.exitCode === undefined ? '' : `Exit ${run.exitCode}`; showTimings([...result.timings, ...run.timings]); if (run.cancelled) el('status').textContent = 'Stopped'; else if (run.success) el('status').textContent = 'Run complete'; else if (run.error) showError(run.error); else el('status').textContent = 'Run failed'; }
     } else if (!stopped && result?.success && revision === job.snapshot.revision) el('status').textContent = 'Compilation complete';
-  } catch (error) {
-    if (!stopped && revision === job.snapshot.revision) {
-      el('status').textContent = errorSummary(error);
-      // The status bar holds the first line; the console keeps the whole error, causes included.
-      const details = String(error);
-      if (details.includes('\n')) { el('output').textContent += `${details}\n`; selectDock('console'); }
-    }
-  }
+  } catch (error) { if (!stopped && revision === job.snapshot.revision) showError(error); }
   finally { if (stageTimer) clearInterval(stageTimer); stageTimer = undefined; active = undefined; stopButton.disabled = true; compileButton.disabled = !!unsupported; runButton.disabled = !!unsupported; garbageCollectorSelect.disabled = false; runOptimizationSelect.disabled = false; runDiagnostics.disabled = false; publishDiagnostics.disabled = false; timeZoneSelect.disabled = false; optimizationSelect.disabled = false; languageSelect.disabled = false; updatedMemorySafety.disabled = false; clearCacheButton.disabled = false; document.querySelector('.workbench')!.setAttribute('aria-busy', 'false'); const next = queued; queued = undefined; if (next) void execute(next); }
 }
 unsupported = browserSupportMessage();
