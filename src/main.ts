@@ -439,7 +439,14 @@ async function execute(job: { snapshot: SourceSnapshot; run: boolean }) {
       const run = await pipeline.run(result, job.snapshot);
       if (!stopped && revision === job.snapshot.revision) { el('output').textContent = run.stdout + run.stderr; el('exit').textContent = run.exitCode === undefined ? '' : `Exit ${run.exitCode}`; showTimings([...result.timings, ...run.timings]); el('status').textContent = run.cancelled ? 'Stopped' : run.success ? 'Run complete' : run.error ? errorSummary(run.error) : 'Run failed'; }
     } else if (!stopped && result?.success && revision === job.snapshot.revision) el('status').textContent = 'Compilation complete';
-  } catch (error) { if (!stopped && revision === job.snapshot.revision) el('status').textContent = errorSummary(error); }
+  } catch (error) {
+    if (!stopped && revision === job.snapshot.revision) {
+      el('status').textContent = errorSummary(error);
+      // The status bar holds the first line; the console keeps the whole error, causes included.
+      const details = String(error);
+      if (details.includes('\n')) { el('output').textContent += `${details}\n`; selectDock('console'); }
+    }
+  }
   finally { if (stageTimer) clearInterval(stageTimer); stageTimer = undefined; active = undefined; stopButton.disabled = true; compileButton.disabled = !!unsupported; runButton.disabled = !!unsupported; garbageCollectorSelect.disabled = false; runOptimizationSelect.disabled = false; runDiagnostics.disabled = false; publishDiagnostics.disabled = false; timeZoneSelect.disabled = false; optimizationSelect.disabled = false; languageSelect.disabled = false; updatedMemorySafety.disabled = false; clearCacheButton.disabled = false; document.querySelector('.workbench')!.setAttribute('aria-busy', 'false'); const next = queued; queued = undefined; if (next) void execute(next); }
 }
 unsupported = browserSupportMessage();
