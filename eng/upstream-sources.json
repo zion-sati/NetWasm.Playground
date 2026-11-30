@@ -24,19 +24,19 @@
   "sources": {
     "netwasm": {
       "repository": "https://github.com/zion-sati/NetWasm",
-      "commit": "5d4035824d5bc92d340c324f07fdad547fcf2849",
-      "tag": "v0.15.2",
-      "packageVersion": "0.15.2",
+      "commit": "eecc8b46b85fe436944229b8ec4a0edfa2222fc6",
+      "tag": "v0.16.0",
+      "packageVersion": "0.16.0",
       "toolchainManifest": "eng/toolchain.json",
-      "browserCompilerCommit": "5d4035824d5bc92d340c324f07fdad547fcf2849",
-      "browserLinkerCommit": "5d4035824d5bc92d340c324f07fdad547fcf2849",
-      "browserToolHostCommit": "5d4035824d5bc92d340c324f07fdad547fcf2849"
+      "browserCompilerCommit": "eecc8b46b85fe436944229b8ec4a0edfa2222fc6",
+      "browserLinkerCommit": "eecc8b46b85fe436944229b8ec4a0edfa2222fc6",
+      "browserToolHostCommit": "eecc8b46b85fe436944229b8ec4a0edfa2222fc6"
     },
     "libraries": {
       "repository": "https://github.com/zion-sati/NetWasm.Libraries",
-      "commit": "9f2ec811b8bb2bf9e3bbe63011e0100d1c8de96b",
-      "tag": "v0.15.0",
-      "packageVersion": "0.15.0"
+      "commit": "027cc431f190a309073b5ee1871ca6ea6353cacb",
+      "tag": "v0.16.0",
+      "packageVersion": "0.16.0"
     }
   },
   "compilerFramework": {
@@ -51,13 +51,13 @@
         "source": "libraries",
         "package": "netwasm.microsoft.extensions.dependencyinjection",
         "path": "analyzers/dotnet/cs/NetWasm.Microsoft.Extensions.DependencyInjection.Generator.dll",
-        "sha256": "fdf8bfdf2bef872a775b1551eae80a0c1a865719867796c9dfc1f8ca147e81e2"
+        "sha256": "650a6a85e1fe08fc562a054b8a9adfc98f21881bdbbe1ec5ce5b0b7d4483d178"
       },
       "logging": {
         "source": "libraries",
         "package": "netwasm.microsoft.extensions.logging.abstractions",
         "path": "analyzers/dotnet/cs/NetWasm.Microsoft.Extensions.Logging.Generators.dll",
-        "sha256": "f17e7d8ceed95b2fa64fdd4244341a97bfc416f287feec3d8bc137d72d748de7"
+        "sha256": "fb4be167261425caa6faf2e793898850ee725daab1c4dd5ded3addc956491c2e"
       }
     }
   }
