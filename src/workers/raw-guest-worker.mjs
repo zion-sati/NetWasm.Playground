@@ -74,7 +74,9 @@ serveWorker(async (data, emit) => {
       runtimeAbi: 'netwasm.runtime.v1', hosting: 'playground', toolchain: 'playground',
     },
     buildFingerprint,
-    runtimeFeatures: layout.runtimeFeatures,
+    // As the SDK writes a deployment: of the compiler's runtime features, only local time reaches the host (its time
+    // zone data); the runtime layout carries them all.
+    runtimeFeatures: layout.runtimeFeatures.filter(feature => feature === 'local-time'),
     artifacts: artifactEntries,
     requiredImportModules: [...new Set(requiredImports.map(value => value.interface))].sort(),
     requiredImports,

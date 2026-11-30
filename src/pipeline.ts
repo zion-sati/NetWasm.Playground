@@ -458,6 +458,9 @@ export class PlaygroundPipeline {
             finalImports: parseCoreFunctionImports(finalSkeleton['application.wat']),
           }));
         const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+        const interop = lowerCamelData(compilation.interopManifest) as { importModules?: string[] };
+        // NetWasm 0.16's host requires every layout key: importModules lists the modules the host supplies to the
+        // final module unchanged ([WasmImportLinkage] and native archive imports), as the SDK's layout carries them.
         const runtimeLayout = encode({
           schemaVersion: 3,
           target: 'wasm32',
@@ -465,8 +468,9 @@ export class PlaygroundPipeline {
           managedExecutableEntryPoint: null,
           runtimeFeatures: compilation.runtimeFeatures,
           nativeImports: [],
+          importModules: interop.importModules ?? [],
         });
-        const interopManifest = encode(lowerCamelData(compilation.interopManifest));
+        const interopManifest = encode(interop);
         if (epoch !== this.epoch) throw new Error('Stopped');
         return { ...result, success: true, component: linked,
           componentContract: 'jsexport-worker', rawAdapter: rawBindings.adapter,
