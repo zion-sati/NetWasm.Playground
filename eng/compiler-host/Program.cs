@@ -225,6 +225,29 @@ public static partial class Program
         _ => throw new ArgumentOutOfRangeException(nameof(optimization), "Unsupported optimization mode."),
     };
 
+    // The feature switches NetWasm.Sdk and Microsoft.NET.Sdk give a Release build, so a program compiled here is the
+    // program a project's default publish produces: .NET's libraries answer with resource keys, LINQ takes its
+    // size-optimized iterators at O0 and the size presets, and the debugger, diagnostics, reflection-based JSON and
+    // unsafe serializers are off.
+    private static ImmutableDictionary<string, bool> SdkFeatureSwitches(RuntimeWasmOptimization optimization) =>
+        new Dictionary<string, bool>
+        {
+            ["NetWasm.Net.Security.TlsSupport"] = true,
+            ["System.ComponentModel.DefaultValueAttribute.IsSupported"] = false,
+            ["System.Diagnostics.Debugger.IsSupported"] = false,
+            ["System.Diagnostics.Metrics.Meter.IsSupported"] = false,
+            ["System.Diagnostics.Tracing.EventSource.IsSupported"] = false,
+            ["System.Linq.Enumerable.IsSizeOptimized"] =
+                optimization is not (RuntimeWasmOptimization.O1 or RuntimeWasmOptimization.O2 or RuntimeWasmOptimization.O3),
+            ["System.Net.Http.EnableActivityPropagation"] = false,
+            ["System.Net.SocketsHttpHandler.Http3Support"] = false,
+            ["System.Reflection.Metadata.MetadataUpdater.IsSupported"] = false,
+            ["System.Resources.UseSystemResourceKeys"] = true,
+            ["System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization"] = false,
+            ["System.Text.Encoding.EnableUnsafeUTF7Encoding"] = false,
+            ["System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault"] = false,
+        }.ToImmutableDictionary(StringComparer.Ordinal);
+
     [JSExport]
     public static string Compile(string source, string reference, string supportJson, string implementation, string witJson, string witBytes,
         string witInventory, string runtimeManifest,
@@ -292,6 +315,7 @@ public static partial class Program
                 return Serialize(new(1, false, "request", "unsupported-project-kind", true, []));
             var javaScriptExportWorker = projectKind == "jsexport-worker";
             var runtimeOptimization = ParseOptimization(optimization);
+            var featureSwitches = SdkFeatureSwitches(runtimeOptimization);
             var optimizationOverrides = new BrowserOptimizationOverridesDeserializer().Deserialize(optimizationOverridesJson);
             Stage("roslyn");
             var started = Stopwatch.GetTimestamp();
@@ -400,6 +424,10 @@ public static partial class Program
                         MetadataReferencePaths: [.. additionalImplementations.Keys.Where(metadataOnlyAssemblies.Contains)])
                     {
                         CompiledUnits = compiledUnitsName is not null,
+                        FeatureSwitches = featureSwitches,
+                        // Every switch also reaches AppContext, as runtimeconfig.json carries it.
+                        RuntimeProperties = [.. featureSwitches.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                            .Select(pair => (pair.Key, pair.Value ? "true" : "false"))],
                     };
                     var request = new BrowserCompilationRequest(options, images,
                         new Dictionary<string,string> { ["compiler.wit.wasm"] = witJson },
