@@ -71,9 +71,11 @@ export function createNativeAotCompilerChannel(options = {}) {
     const request = encoder.encode(JSON.stringify({ operation, arguments: values.map(String) }));
     const requestPointer = module._NetWasmCompiler_Alloc(request.byteLength);
     if (!requestPointer) throw Error('Native compiler request allocation failed');
+    module.HEAPU8.set(request, requestPointer);
+    // An error that escapes Invoke, such as the engine's stack running out, leaves the compiler's runtime mid-call:
+    // calling into it again would abort and hide the error. The compilation ends with a fresh compiler worker.
+    const length = module._NetWasmCompiler_Invoke(requestPointer, request.byteLength);
     try {
-      module.HEAPU8.set(request, requestPointer);
-      const length = module._NetWasmCompiler_Invoke(requestPointer, request.byteLength);
       if (length < 0) {
         const errorLength = module._NetWasmCompiler_CopyError(0, 0);
         const errorPointer = module._NetWasmCompiler_Alloc(errorLength);

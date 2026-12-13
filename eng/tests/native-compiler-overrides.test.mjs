@@ -127,3 +127,57 @@ test('native transport forwards the entire override record on every compilation 
     else delete globalThis.location;
   }
 });
+
+test('an error that escapes the native compiler reaches the page, not the runtime\'s abort', async () => {
+  // A compiler that runs out of the engine's stack throws out of Invoke with its runtime mid-call; calling into
+  // that runtime again fails fast with Aborted(), which hid the error.
+  const source = `
+    const heap = new Uint8Array(65536);
+    let cursor = 16, escaped = false;
+    export const calls = [];
+    export default async () => ({
+      HEAPU8:heap,
+      _NetWasmCompiler_Alloc(size) { if (escaped) throw Error('Aborted()'); const p=cursor; cursor+=size; return p; },
+      _NetWasmCompiler_Free(p) { calls.push('free'); if (escaped) throw Error('Aborted()'); },
+      _NetWasmCompiler_Invoke(p,n) {
+        const request = JSON.parse(new TextDecoder().decode(heap.subarray(p,p+n)));
+        calls.push(request.operation);
+        if (request.operation === 'loadFramework') return 0;
+        escaped = true;
+        throw new RangeError('Maximum call stack size exceeded.');
+      },
+      _NetWasmCompiler_CopyResult() { return 0; }
+    });`;
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+  const native = await import(moduleUrl);
+  const encoder = new TextEncoder();
+  const loader = {
+    installFetchAdapter() {},
+    url() { return moduleUrl; },
+    async manifest() { return {}; },
+    async load(path) {
+      if (path.endsWith('nativeaot-compiler-receipt.json'))
+        return encoder.encode(JSON.stringify({ files: { 'compiler.mjs': {} } }));
+      if (path === 'compiler/runtime-pack.json')
+        return encoder.encode(JSON.stringify({ targets: [{ target: 'wasm32', systemLibraries: { names: [] } }] }));
+      if (path === 'compiler/framework.json')
+        return encoder.encode(JSON.stringify({ schemaVersion: 1, references: [], implementations: {} }));
+      return encoder.encode('{}');
+    },
+  };
+  const previousLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: { origin: 'https://example.test' } });
+  try {
+    const channel = createNativeAotCompilerChannel({ assetLoader: loader });
+    await channel.request({ operation: 'initialize', toolchainId: 'test' });
+    await assert.rejects(channel.request({ operation: 'compile', sourceSet: '{}', language: '15',
+      updatedMemorySafetyRules: false, optimization: 'O3', garbageCollector: 'Compact', recipe: 'hello',
+      projectKind: 'command' }), { name: 'RangeError', message: 'Maximum call stack size exceeded.' });
+    // Nothing more is called on the runtime once an error escapes it.
+    assert.deepEqual(native.calls.slice(native.calls.indexOf('compileRecipe')), ['compileRecipe']);
+    channel.reset();
+  } finally {
+    if (previousLocation) Object.defineProperty(globalThis, 'location', previousLocation);
+    else delete globalThis.location;
+  }
+});
