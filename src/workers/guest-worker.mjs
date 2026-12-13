@@ -116,8 +116,9 @@ serveWorker(async (data, report) => {
     const timeZone = data.timeZone ?? 'UTC';
     if (typeof timeZone !== 'string' || !/^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$/.test(timeZone) ||
         typeof (data.localTime ?? false) !== 'boolean') throw Error('Invalid guest time zone');
-    // Time zone data is fetched only for a program that reaches local time in another zone.
-    const mountsTimeZone = data.localTime === true && timeZone !== 'UTC' && timeZone !== 'Etc/UTC';
+    // Time zone data is fetched for a program that reaches time zones, whatever the run's zone, as a published page
+    // mounts it: desktop .NET finds every zone of its data from any local zone.
+    const mountsTimeZone = data.localTime === true;
     const args = data.args === undefined ? [] : data.args;
     if (!Array.isArray(args) || args.length !== 0) throw Error('Unsupported guest arguments');
     providedArguments = Object.freeze([programName, ...args]);

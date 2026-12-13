@@ -17,6 +17,11 @@ async function run(page, label, example) {
   return output;
 }
 
+// Every zone is found by id whatever the local zone, as on desktop .NET.
+function readTokyo(label, output) {
+  if (!output.includes('Asia/Tokyo offset: 09:00:00')) throw Error(`${label}: Asia/Tokyo was not found: ${output}`);
+}
+
 function readLocalTime(label, output, expectedZone, offsets) {
   const reportedZone = output.match(/Time zone: (\S+)/)?.[1];
   const now = output.match(/DateTime\.Now: (\S+)/)?.[1];
@@ -42,19 +47,23 @@ for (const name of selected) {
     await run(page, name, 'hello');
     if (dataRequests.length !== 0) throw Error(`${name}: a program without local time downloaded time zone data`);
 
-    readLocalTime(`${name}/${zone}`, await run(page, name, 'datetime'), zone, ['+10:00', '+11:00']);
+    const local = await run(page, name, 'datetime');
+    readLocalTime(`${name}/${zone}`, local, zone, ['+10:00', '+11:00']);
+    readTokyo(`${name}/${zone}`, local);
     if (dataRequests.length !== 1) throw Error(`${name}: expected one time zone data download, saw ${dataRequests.length}`);
 
     await openSettings(page);
     await page.locator('#time-zone').selectOption('UTC');
     await closeSettings(page);
-    readLocalTime(`${name}/UTC`, await run(page, name, 'datetime'), 'UTC', ['+00:00', 'Z']);
-    if (dataRequests.length !== 1) throw Error(`${name}: UTC downloaded time zone data`);
+    // A UTC run mounts the data too, from the browser's cache or downloaded again.
+    const utc = await run(page, name, 'datetime');
+    readLocalTime(`${name}/UTC`, utc, 'UTC', ['+00:00', 'Z']);
+    readTokyo(`${name}/UTC`, utc);
 
     await page.reload();
     if (await page.locator('#time-zone').inputValue() !== 'UTC') throw Error(`${name}: the time zone setting did not persist`);
     if (pageErrors.length) throw Error(`${name}: ${pageErrors.join('\n')}`);
-    console.log(`PASS ${name}: ${zone} local time, one data download, UTC without data, setting persisted`);
+    console.log(`PASS ${name}: ${zone} local time, one data download, every zone found from UTC, setting persisted`);
   } finally {
     await browser.close();
   }

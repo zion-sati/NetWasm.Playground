@@ -220,12 +220,14 @@ public sealed class Waiting : State;
 
 // Settings > Run > Time zone selects the zone; it defaults to your browser's.
 // The Playground downloads the IANA time zone data only for a program like this
-// one, which reads local time in a zone other than UTC.
+// one, which uses time zones; any zone can be looked up, whatever the local one.
 var zone = TimeZoneInfo.Local;
 Console.WriteLine($"Time zone: {zone.Id}");
 Console.WriteLine($"UTC offset: {zone.GetUtcOffset(DateTime.UtcNow)}");
 Console.WriteLine($"DateTime.Now: {DateTime.Now:O}");
 Console.WriteLine($"UtcNow: {DateTime.UtcNow:O}");
+var tokyo = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo");
+Console.WriteLine($"Asia/Tokyo offset: {tokyo.GetUtcOffset(DateTime.UtcNow)}");
 `,
   },
   {
