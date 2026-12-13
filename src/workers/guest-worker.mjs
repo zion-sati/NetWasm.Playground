@@ -146,7 +146,7 @@ serveWorker(async (data, report) => {
     loader.installFetchAdapter();
     const { generate } = await import(loader.url('jco/guest-runtime.mjs'));
     const { executeComponent, createWasiPlatform, createWasiFilesystem, createBrowserFileMounts,
-      createWasiHttpFetch, projectProviderModuleIdentity, createGuestByteReader, readTimeZoneNames,
+      createWasiHttpFetch, projectProviderModuleIdentity, createGuestByteReader,
       readOptionalStackTraceSymbols } =
       await import(loader.url('jco/guest-host.mjs'));
     const generated = await generate(component, transpileOptions);
@@ -163,7 +163,6 @@ serveWorker(async (data, report) => {
       begin('timezone');
       const receipt = JSON.parse(new TextDecoder().decode(await loader.load('timezones/netwasm-timezones.json')));
       timeZoneData = await loader.load(receipt.asset);
-      if (!readTimeZoneNames(timeZoneData).has(timeZone)) throw Error(`Time zone '${timeZone}' is not in the IANA time zone data`);
       complete();
     }
     begin('instantiate');

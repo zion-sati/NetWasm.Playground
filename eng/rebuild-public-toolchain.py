@@ -348,7 +348,8 @@ def add_timezone_data(stage, netwasm_version):
     digest = sha256(payload)
     recorded = [artifact for artifact in manifest.get('artifacts', [])
                 if artifact.get('relativePath') == 'TimeZoneData.wasm.tz-info']
-    if len(recorded) != 1 or recorded[0].get('sha256') != digest or len(payload) < 1024 * 1024:
+    # Every IANA zone in NetWasm's time zone format 2 is about 0.7 MiB; the floor only rejects a partial asset.
+    if len(recorded) != 1 or recorded[0].get('sha256') != digest or len(payload) < 512 * 1024:
         raise ValueError('Published time zone data does not match its deployment manifest')
     name = f'timezones/netwasm-timezones.{digest}.bin'
     destination = stage / name
