@@ -121,9 +121,10 @@ publish, and path-aware compiler error.
 Compiler preferences, independent Run and Publish optimization and exception
 reporting profiles, the Run time zone, and the bottom-dock layout are stored in
 browser local storage. Run passes the selected IANA zone, by default the
-browser's own, as `TZ`. A program that reads local time in a zone other than UTC
-loads the complete IANA time zone data, published with the toolchain from the
-released NetWasm SDK, the first time it runs; other programs never fetch it.
+browser's own, as `TZ`. A program that uses time zones loads the complete IANA
+time zone data, published with the toolchain from the released NetWasm SDK, the
+first time it runs, whatever the selected zone, so it finds any zone as desktop
+.NET does; other programs never fetch it.
 `eng/browser-smoke/timezone.mjs` checks both paths in a browser pinned to
 `Australia/Melbourne`. **Project** exports the current project to a ZIP without
 compiling it. Supporting browsers open a native save dialog; other browsers use
@@ -174,7 +175,8 @@ the verified workspace alongside the smoke environment variables above.
 
 The JSON generator smoke is `eng/browser-smoke/json-generated.mjs`. Set `PLAYGROUND_COMPARE_DESKTOP_BYTES=1`
 for exact ordinary/JSON download comparison when the desktop build uses the same
-memory policy; Playground uses NetWasm's 2 GiB wasm32 guest-memory policy.
+memory policy; Playground uses NetWasm's default wasm32 guest-memory maximum,
+4 GiB less one 64 KiB page.
 
 The compiler host restores only its exact pinned public NuGet.org packages.
 Only the pinned JSON, DI and logging generators run; user code cannot
@@ -188,7 +190,7 @@ supply packages or analyzers.
 | Diagnostics | 128, with a visible limit label |
 | Guest console | 64 KiB across stdout and stderr |
 | Component / generated execution graph | 8 MiB / 16 MiB |
-| Guest defined memories | 2 GiB combined, counted per instance |
+| Guest defined memories | 4 GiB less one 64 KiB page combined, counted per instance |
 | Guest execution, including core start functions | 5 seconds |
 | Guest transpilation / compiler and tool stages | 60 / 120 seconds |
 | Completed compiler job recycling | At least 512 MiB retained linear memory |

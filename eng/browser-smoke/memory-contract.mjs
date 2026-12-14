@@ -80,16 +80,16 @@ try {
   }, { root: url, sources });
 
   if (!result.exact.success || result.exact.exitCode !== 0 ||
-      result.exact.memoryMaximumBytes !== 2147483648 ||
+      result.exact.memoryMaximumBytes !== 4294901760 ||
       result.over.success || !result.over.error?.includes('Guest memory limit exceeded') ||
-      !result.recoveryAfterOver.success || result.recoveryAfterOver.memoryMaximumBytes !== 2147483648 ||
+      !result.recoveryAfterOver.success || result.recoveryAfterOver.memoryMaximumBytes !== 4294901760 ||
       result.aggregate.success || !result.aggregate.error?.includes('Guest memory limit exceeded (aggregate)') ||
-      !result.recoveryAfterAggregate.success || result.recoveryAfterAggregate.memoryMaximumBytes !== 2147483648)
+      !result.recoveryAfterAggregate.success || result.recoveryAfterAggregate.memoryMaximumBytes !== 4294901760)
     throw Error(`Guest memory contract failed: ${JSON.stringify(result)}`);
 
   const receipt = { passed: true, browserName, browser: browser.version(), result };
   writeFileSync(`${output}/memory-contract.json`, `${JSON.stringify(receipt, null, 2)}\n`);
-  console.log(`PASS ${browserName}: exact 2 GiB guest memory, individual/aggregate denial and recovery`);
+  console.log(`PASS ${browserName}: exact 4 GiB-less-one-page guest memory, individual/aggregate denial and recovery`);
 } finally {
   await browser.close();
 }

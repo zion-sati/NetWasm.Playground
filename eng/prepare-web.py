@@ -24,7 +24,6 @@ HOSTING_MODULES = (
     'optional-symbol-sidecars.mjs',
     'output-sink-stream.mjs',
     'provider-module-identity.mjs',
-    'timezone-sidecar-zones.mjs',
     'wasi-filesystem.mjs',
     'wasi-http-fetch.mjs',
     'wasi-platform.mjs',
