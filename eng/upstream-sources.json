@@ -24,13 +24,13 @@
   "sources": {
     "netwasm": {
       "repository": "https://github.com/zion-sati/NetWasm",
-      "commit": "6323b136847437296f759e1e8682588ba285cb7e",
-      "tag": "v0.17.0",
-      "packageVersion": "0.17.0",
+      "commit": "6bb456bed8b27139718147b1a163290faddedbbb",
+      "tag": "v0.17.1",
+      "packageVersion": "0.17.1",
       "toolchainManifest": "eng/toolchain.json",
-      "browserCompilerCommit": "6323b136847437296f759e1e8682588ba285cb7e",
-      "browserLinkerCommit": "6323b136847437296f759e1e8682588ba285cb7e",
-      "browserToolHostCommit": "6323b136847437296f759e1e8682588ba285cb7e"
+      "browserCompilerCommit": "6bb456bed8b27139718147b1a163290faddedbbb",
+      "browserLinkerCommit": "6bb456bed8b27139718147b1a163290faddedbbb",
+      "browserToolHostCommit": "6bb456bed8b27139718147b1a163290faddedbbb"
     },
     "libraries": {
       "repository": "https://github.com/zion-sati/NetWasm.Libraries",
@@ -45,7 +45,7 @@
         "source": "netwasm",
         "package": "netwasm.app.ref",
         "path": "analyzers/dotnet/cs/System.Text.Json.SourceGeneration.dll",
-        "sha256": "aba99de9ca610ae21a0f5035405420cd0f7d5c201c172f9922a384165a756761"
+        "sha256": "93a3ffee00f84327e2a3ff2b0cd35be43b687f6a25ce2a69658bd0175069d2f9"
       },
       "di": {
         "source": "libraries",
