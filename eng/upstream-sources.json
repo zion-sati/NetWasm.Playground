@@ -24,13 +24,13 @@
   "sources": {
     "netwasm": {
       "repository": "https://github.com/zion-sati/NetWasm",
-      "commit": "6bb456bed8b27139718147b1a163290faddedbbb",
-      "tag": "v0.17.1",
-      "packageVersion": "0.17.1",
+      "commit": "e51384895fc104157252f57b44aa70643e13d936",
+      "tag": "v0.18.0-preview.2",
+      "packageVersion": "0.18.0-preview.2",
       "toolchainManifest": "eng/toolchain.json",
-      "browserCompilerCommit": "6bb456bed8b27139718147b1a163290faddedbbb",
-      "browserLinkerCommit": "6bb456bed8b27139718147b1a163290faddedbbb",
-      "browserToolHostCommit": "6bb456bed8b27139718147b1a163290faddedbbb"
+      "browserCompilerCommit": "e51384895fc104157252f57b44aa70643e13d936",
+      "browserLinkerCommit": "e51384895fc104157252f57b44aa70643e13d936",
+      "browserToolHostCommit": "e51384895fc104157252f57b44aa70643e13d936"
     },
     "libraries": {
       "repository": "https://github.com/zion-sati/NetWasm.Libraries",
