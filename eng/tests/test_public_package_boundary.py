@@ -28,7 +28,7 @@ class PublicPackageBoundaryTests(unittest.TestCase):
         self.assertIn("Public package member changed", script)
         self.assertIn("identity = {'schemaVersion': 3, 'pins': pins", script)
         self.assertIn('rebind_notice_origins(stage, release_pins)', script)
-        self.assertIn("registration5-semver1", script)
+        self.assertIn("registration5-gz-semver2", script)
         self.assertIn("NOTICES.verify(stage / 'notices')", script)
         self.assertNotIn('playground.netwasm.com/toolchain/', json.dumps(base))
 

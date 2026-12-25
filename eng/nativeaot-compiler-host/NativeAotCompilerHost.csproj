@@ -30,6 +30,9 @@
     <Reference Include="Microsoft.CodeAnalysis.CSharp">
       <HintPath>$(RoslynCompilerPath)/Microsoft.CodeAnalysis.CSharp.dll</HintPath>
     </Reference>
+    <!-- ILC 10.0.0-rc.1.26357.1 stops with ArgumentOutOfRangeException in getPrimitiveTypeForTrivialWasmStruct when it
+         puts some objects of this program on the stack. -->
+    <IlcArg Include="--codegenopt:JitObjectStackAllocation=0" />
     <LinkerArg Include="-sALLOW_MEMORY_GROWTH=1" />
     <LinkerArg Include="-sMAXIMUM_MEMORY=2147483648" />
     <LinkerArg Include="-sMODULARIZE=1" />

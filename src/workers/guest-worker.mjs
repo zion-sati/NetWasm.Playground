@@ -152,12 +152,18 @@ serveWorker(async (data, report) => {
       await import(loader.url('jco/guest-host.mjs'));
     const generated = await generate(component, transpileOptions);
     generatedImports = generated.imports;
-    if (generated.files.reduce((total, [, bytes]) => total + bytes.byteLength, 0) > 16 * 1048576)
+    // A core module the component holds unchanged comes back as its byte range in the
+    // component rather than a copy; every other file carries its bytes.
+    const generatedFiles = generated.files.map(([name, contents]) => [name,
+      contents.tag === 'component-range'
+        ? component.slice(Number(contents.val.offset), Number(contents.val.offset + contents.val.length))
+        : contents.val]);
+    if (generatedFiles.reduce((total, [, bytes]) => total + bytes.byteLength, 0) > 16 * 1048576)
       throw Error('Generated graph limit exceeded');
-    const javascript = generated.files.filter(([name]) => name.endsWith('.js'));
+    const javascript = generatedFiles.filter(([name]) => name.endsWith('.js'));
     if (javascript.length !== 1 || javascript[0][0] !== 'guest.js') throw Error('Unsupported generated JavaScript graph');
-    const files = Object.fromEntries(generated.files);
-    graph = await Promise.all(generated.files.map(async ([name, bytes]) => ({ name, bytes: bytes.byteLength, sha256: await digest(bytes) })));
+    const files = Object.fromEntries(generatedFiles);
+    graph = await Promise.all(generatedFiles.map(async ([name, bytes]) => ({ name, bytes: bytes.byteLength, sha256: await digest(bytes) })));
     complete();
     let timeZoneData;
     if (mountsTimeZone) {
@@ -230,7 +236,7 @@ serveWorker(async (data, report) => {
       return WebAssembly.instantiate(module, imports);
     };
     const adapter = createCommandAdapter(main, () => {
-      if (loaded.length !== generated.files.filter(([name]) => name.endsWith('.wasm')).length)
+      if (loaded.length !== generatedFiles.filter(([name]) => name.endsWith('.wasm')).length)
         throw Error('Generated core graph was not fully resolved');
       complete(); begin('execute'); enter();
     });

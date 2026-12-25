@@ -2,6 +2,7 @@
 """Rebuild the release toolchain from a pinned public base and clean compiler host."""
 import argparse
 import base64
+import gzip
 import hashlib
 import io
 import importlib.util
@@ -23,7 +24,7 @@ CANDIDATE_VERSION = None
 CANDIDATE_VERSIONS = set()
 # The jco build NetWasm's hosting adapters are generated for: upstream jco with a patched
 # bindgen core (the toolchain package's tools/jco/patch-provenance.json).
-JCO_VERSION = '1.41.0+netwasm.6'
+JCO_VERSION = '1.41.0+netwasm.7'
 JCO_MODULES = ('jco', 'jco-transpile', 'preview2-shim')
 SPEC = importlib.util.spec_from_file_location('prepare_web', ROOT / 'eng/prepare-web.py')
 PREPARE = importlib.util.module_from_spec(SPEC)
@@ -123,6 +124,10 @@ def download(url, maximum):
     request = urllib.request.Request(url, headers={'User-Agent': 'NetWasm.Playground-release-builder'})
     with urllib.request.urlopen(request) as response:
         payload = response.read(maximum + 1)
+        compressed = response.headers.get('Content-Encoding') == 'gzip'
+    if compressed and len(payload) <= maximum:
+        with gzip.GzipFile(fileobj=io.BytesIO(payload)) as contents:
+            payload = contents.read(maximum + 1)
     if len(payload) > maximum:
         raise ValueError(f'Public toolchain response exceeded its receipt: {url}')
     return payload
@@ -133,8 +138,9 @@ def verified_archive(package, version):
     if key in ARCHIVES:
         return ARCHIVES[key]
     url = f'https://api.nuget.org/v3-flatcontainer/{package}/{version}/{package}.{version}.nupkg'
+    # The SemVer 2 listing, which nuget.org serves compressed, is the one that has previews such as 0.18.0-preview.2.
     registration = json.loads(download(
-        f'https://api.nuget.org/v3/registration5-semver1/{package}/{version}.json', 1024 * 1024))
+        f'https://api.nuget.org/v3/registration5-gz-semver2/{package}/{version}.json', 1024 * 1024))
     catalog_url = registration.get('catalogEntry')
     if not isinstance(catalog_url, str) or not catalog_url.startswith('https://api.nuget.org/'):
         raise ValueError(f'Invalid NuGet catalog entry: {package}/{version}')
@@ -297,9 +303,10 @@ def add_guest_runtime(stage, toolchain_archive):
         provenance = json.loads(package.read('tools/jco/patch-provenance.json'))
         if provenance.get('effectiveVersion') != JCO_VERSION:
             raise ValueError(f"Public toolchain jco is {provenance.get('effectiveVersion')}, not {JCO_VERSION}")
-        core = package.read(prefix + 'jco-transpile/vendor/' + provenance['replacement']['path'])
-        if sha256(core) != provenance['replacement']['sha256']:
-            raise ValueError('Public toolchain jco bindgen core does not match its patch provenance')
+        for replacement in provenance['replacements']:
+            patched = package.read('tools/jco/' + str(safe_path(replacement['targetPath'])))
+            if sha256(patched) != replacement['sha256']:
+                raise ValueError(f"Public toolchain jco {replacement['path']} does not match its patch provenance")
         with tempfile.TemporaryDirectory(prefix='.jco-', dir=stage.parent) as temporary:
             modules = Path(temporary) / 'node_modules'
             for name in package.namelist():
