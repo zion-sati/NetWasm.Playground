@@ -10,5 +10,7 @@ export default defineConfig({
   define: {
     __PLAYGROUND_VERSION__: JSON.stringify(process.env.PLAYGROUND_VERSION || packageManifest.version),
   },
+  // Monaco carries its own copy of DOMPurify, which npm neither updates nor reports: use the package instead.
+  resolve: { alias: [{ find: /^\.\/dompurify\/dompurify\.js$/, replacement: 'dompurify' }] },
   build: { target: 'es2022' },
 });
